@@ -85,7 +85,7 @@ function integration(){return header('PMS / Integration readiness','Data connect
 function employeeScore(){let p=S.people[person];return header('My performance / Scorecard',esc(p.name),'Employee preview · read-only score and evidence summary')+policyNotice()+`<div class="read-only">Employee experience preview, not production access control. Only leadership/manager screens simulate editing.</div><div class="cards">${card('Overall score',fmt(total(person),2),band(total(person)))}${card('Quantitative',fmt(total(person,'Q'),2)+' / 70','Execution')}${card('Qualitative',fmt(total(person,'L'),2)+' / 30','Manager assessment')}${card('Evidence coverage',coverage(person).n+'/19','Scorable metrics')}</div><section class="panel"><h2>My KPI breakdown</h2><div class="tablewrap"><table><thead><tr><th>KPI</th><th>Target</th><th>Actual</th><th>Earned / max</th></tr></thead><tbody>${M.map((m,j)=>`<tr><td class="metricname"><b>${m[1]}</b><small>${j>=11?esc(p.notes[j])||'Awaiting evidence':m[6]}</small></td><td>${j<11?pct(S.targets[j]):'5/5'}</td><td>${actual(person,j)}</td><td>${fmt(score(person,j),2)} / ${m[2]}</td></tr>`).join('')}</tbody></table></div></section><section class="panel"><h2>Manager review</h2><p>${esc(p.reviewStatus)}</p><p>${p.reviewStatus==='Reviewed'?esc(p.review):'No finalized review on current evidence.'}</p><button onclick="go('loop')">My feedback actions</button> <button onclick="go('goals')">My development plans</button> <button onclick="go('trends')">My performance trends</button></section>`}
 function resetDemo(){if(confirm('Reset this V4 simulation, including all local edits, goals and feedback?')){S=origSeed();ensureV4();ensure4();render();notify('Original V4 simulation restored')}}
 const pages={overview,team,scorecard,actions,reviews,goals,trends,ledger,integration,audit:auditPage,settings,feedback,portal:portalPage};
-function render(){if(emp()){person=Number(role);if(!['scorecard','trends','goals','loop','weekly'].includes(page))page='scorecard'}else if(role==='manager'&&['settings','audit','rolelab'].includes(page))page='overview';let visible=emp()?navs.filter(n=>['scorecard','trends','goals','loop','weekly'].includes(n[0])):role==='manager'?navs.filter(n=>!['settings','audit','rolelab'].includes(n[0])):navs;$('nav').innerHTML=(!emp()?`<div class="navlabel portal-section">CLIENT DELIVERY · EXISTING</div>${portalNav.map(n=>`<button class="nav portal ${page==='portal'&&portalSection===n[1]?'active':''}" onclick="portalGo('${n[1]}')"><i>${n[0]}</i>${n[1]}</button>`).join('')}`:'')+`<div class="navlabel">${emp()?'MY PERFORMANCE':'PERFORMANCE MANAGEMENT'}</div>`+visible.map(n=>`${n[0]==='integration'?'<div class="navlabel">DATA & GOVERNANCE</div>':''}<button class="nav ${page===n[0]?'active':''}" onclick="go('${n[0]}')"><i>${n[1]}</i>${emp()&&n[0]==='scorecard'?'My scorecard':n[2]}</button>`).join('');$('crumb').textContent=page==='portal'?'SocialvertOS / '+portalSection:'SocialvertOS / PMS / '+(navs.find(n=>n[0]===page)?.[2]||'Overview');$('role').value=role;$('roleAvatar').textContent=emp()?roster[person].slice(0,2).toUpperCase():role==='manager'?'MG':'CO';$('app').className='content page-'+page;$('app').innerHTML=(emp()&&page==='scorecard'?employeeScore():pages[page]())+`<div class="footer">SocialvertOS · PMS V4 · synthetic month-end scenario · role previews are UI only · no live integration or approved policy</div>`}
+function render(){if(emp()){person=Number(role);if(!['scorecard','trends','goals','loop','weekly','accountability'].includes(page))page='scorecard'}else if(role==='manager'&&['settings','audit','rolelab'].includes(page))page='overview';let visible=emp()?navs.filter(n=>['scorecard','trends','goals','loop','weekly','accountability'].includes(n[0])):role==='manager'?navs.filter(n=>!['settings','audit','rolelab'].includes(n[0])):navs;$('nav').innerHTML=(!emp()?`<div class="navlabel portal-section">CLIENT DELIVERY · EXISTING</div>${portalNav.map(n=>`<button class="nav portal ${page==='portal'&&portalSection===n[1]?'active':''}" onclick="portalGo('${n[1]}')"><i>${n[0]}</i>${n[1]}</button>`).join('')}`:'')+`<div class="navlabel">${emp()?'MY PERFORMANCE':'PERFORMANCE MANAGEMENT'}</div>`+visible.map(n=>`${n[0]==='integration'?'<div class="navlabel">DATA & GOVERNANCE</div>':''}<button class="nav ${page===n[0]?'active':''}" onclick="go('${n[0]}')"><i>${n[1]}</i>${emp()&&n[0]==='scorecard'?'My scorecard':n[2]}</button>`).join('');$('crumb').textContent=page==='portal'?'SocialvertOS / '+portalSection:'SocialvertOS / PMS / '+(navs.find(n=>n[0]===page)?.[2]||'Overview');$('role').value=role;$('roleAvatar').textContent=emp()?roster[person].slice(0,2).toUpperCase():role==='manager'?'MG':'CO';$('app').className='content page-'+page;$('app').innerHTML=(emp()&&page==='scorecard'?employeeScore():pages[page]())+`<div class="footer">SocialvertOS · PMS V4 · synthetic month-end scenario · role previews are UI only · no live integration or approved policy</div>`}
 
 // V4: feedback-to-action, weekly operating rhythm, role policy lab, evidence assistant.
 const demoFeedback=[
@@ -130,4 +130,179 @@ function askPMS(q){let s=q.toLowerCase(),body='';if(/gap|kpi|score.*strateg/.tes
 navs.splice(4,0,['weekly','◷','Weekly pulse']);navs.splice(6,0,['loop','✓','Feedback follow-through'],['decisions','▤','Decision register']);navs.splice(navs.findIndex(n=>n[0]==='settings'),0,['rolelab','◇','Role framework lab']);navs.splice(navs.findIndex(n=>n[0]==='integration'),0,['assistant','✧','Ask PMS']);
 Object.assign(pages,{loop:loopPage,weekly:weeklyPage,decisions:decisionsPage,rolelab:roleLab,assistant:assistantPage});
 
+// V5: accountability module (synthetic data only).
+(function installAccountability(){
+  const staff=[...roster,"Demo PM","Demo editor","Demo writer","Demo delivery lead"];
+  const teams=["Content strategy","Content strategy","Content strategy","Project management","Editing","Scriptwriting","Operations"];
+  const rules=[
+    ["Daily update missing","Yellow"],["Tracker not updated","Yellow"],["Meeting missed without notice","Yellow"],["Task acknowledgment SLA missed","Yellow"],
+    ["Delivery deadline missed","Orange"],["Delay not escalated","Orange"],["QC checkpoint skipped","Orange"],["Publication missed","Orange"],["Client update missed","Orange"],["Repeat after coaching","Orange"],
+    ["Deliberately inaccurate update","Red"],["Serious preventable escalation","Red"],["Unapproved publication with impact","Red"],["Critical issue concealed","Red"]
+  ];
+  const initialWeights={Yellow:1,Orange:2,Red:3};
+  const h=v=>esc(String(v??""));
+  const stamp=()=>new Date().toISOString();
+  const isLead=()=>role==="lead";
+  const canManage=()=>!emp();
+  const state=()=>{
+    if(!S.accountability){
+      S.accountability={weights:{...initialWeights},thresholds:[3,5,7,10],flags:[
+        {id:"AF-001",person:0,category:rules[4][0],severity:"Orange",points:2,date:"2026-12-07",reference:"DEMO-DELIVERY-01",evidence:"Fictional missed asset handoff; agreed deadline and available inputs recorded.",source:"Manual demo",status:"Confirmed",response:"I missed the handoff and have updated my checklist.",decision:"Ownership and available dependencies verified (demo).",action:"Use a handoff checklist and send a pre-deadline update.",proof:"",resolved:false,history:[]},
+        {id:"AF-002",person:0,category:rules[1][0],severity:"Yellow",points:1,date:"2026-12-04",reference:"DEMO-TRACKER-01",evidence:"Fictional tracker update not recorded by agreed cutoff.",source:"Manual demo",status:"Confirmed",response:"Updated the record.",decision:"Demo review complete.",action:"Update tracker before daily close.",proof:"Sample tracker entry",resolved:true,history:[]},
+        {id:"AF-003",person:0,category:rules[0][0],severity:"Yellow",points:1,date:"2026-12-01",reference:"DEMO-UPDATE-01",evidence:"Fictional daily update absent at agreed cutoff.",source:"Manual demo",status:"Confirmed",response:"Acknowledged.",decision:"Demo review complete.",action:"Schedule a daily reminder.",proof:"Sample reminder",resolved:true,history:[]},
+        {id:"AF-004",person:1,category:rules[4][0],severity:"Orange",points:2,date:"2026-12-09",reference:"DEMO-DELIVERY-02",evidence:"Fictional missed delivery; dependency responsibility not yet verified.",source:"Manual demo",status:"Pending",response:"",decision:"",action:"",proof:"",resolved:false,history:[]},
+        {id:"AF-005",person:4,category:rules[6][0],severity:"Orange",points:2,date:"2026-12-12",reference:"DEMO-QC-01",evidence:"Fictional QC checkpoint was not recorded.",source:"Manual demo",status:"Confirmed",response:"Acknowledged.",decision:"Demo review complete.",action:"Complete QA before handoff.",proof:"",resolved:false,history:[]}
+      ],history:[],counter:5};
+      save();
+    }
+    return S.accountability;
+  };
+  let tab="summary",month="2026-12",who="All",statusFilter="All";
+  const rows=()=>state().flags.filter(x=>x.date.slice(0,7)===month&&(!emp()||x.person===Number(role)));
+  const confirmed=a=>a.filter(x=>x.status==="Confirmed");
+  const points=a=>confirmed(a).reduce((n,x)=>n+x.points,0);
+  const bands=["Stable","Warning","At risk","Critical","Serious concern"];
+  function bandFor(p){let t=state().thresholds;return p===0?"Excellent":bands[t.filter(x=>p>=x).length]}
+  function color(p){let b=bandFor(p);return ["Excellent","Stable"].includes(b)?"#126f65":b==="Warning"?"#a16207":b==="At risk"?"#c2410c":"#b43a49"}
+  const actionFor=p=>({Excellent:"Recognition",Stable:"Notification & correction",Warning:"Manager discussion", "At risk":"Formal warning / improvement plan",Critical:"Leadership review","Serious concern":"HR-led review"})[bandFor(p)];
+  const sevColor=s=>({Yellow:"#a16207",Orange:"#c2410c",Red:"#b43a49"})[s]||"#637287";
+  const pill=(v,c)=>`<span style="display:inline-block;border:1px solid ${c};color:${c};border-radius:6px;padding:3px 8px;font-size:11px;font-weight:700;white-space:nowrap">${h(v)}</span>`;
+  const select=(id,values,val)=>`<select id="${id}" aria-label="${id}">${values.map(([k,v])=>`<option value="${h(k)}" ${String(k)===String(val)?"selected":""}>${h(v)}</option>`).join("")}</select>`;
+  const field=(label,html)=>`<div class="field"><label>${label}</label>${html}</div>`;
+  const input=(id,value="",type="text")=>`<input id="${id}" type="${type}" value="${h(value)}">`;
+  const textarea=(id,value="")=>`<textarea id="${id}" rows="3">${h(value)}</textarea>`;
+  const log=(f,action,detail)=>{
+    let event={time:stamp(),actor:emp()?staff[Number(role)]:role==="lead"?"Leadership preview":"Manager preview",action,detail};
+    if(f)f.history.push(event);
+    state().history.unshift({...event,id:f?.id||"Policy"});
+    audit("Accountability: "+action,(f?.id||"Policy")+" · "+detail);
+    save();
+  };
+  const get=id=>state().flags.find(f=>f.id===id);
+  const val=id=>$(id).value.trim();
+  const fail=t=>{notify(t);return false};
+  function meter(p){
+    let max=state().thresholds[3],width=Math.min(100,p/max*100);
+    return `<div style="height:12px;background:#e1e7ee;border-radius:8px;overflow:hidden;margin:9px 0"><div style="height:100%;width:${width}%;background:${color(p)}"></div></div><div class="small muted">${p} confirmed points · ${max}+ serious concern threshold · ${h(actionFor(p))}</div>`;
+  }
+  function personal(i){
+    let a=rows().filter(x=>x.person===i),p=points(a),red=confirmed(a).some(x=>x.severity==="Red"),pending=a.filter(x=>["Pending","Disputed"].includes(x.status)).length;
+    let next=state().thresholds.find(x=>x>p),open=confirmed(a).filter(x=>!x.resolved).length;
+    return `<section class="panel"><div class="heading"><div><div class="eyebrow">${h(teams[i])} · ${h(month)}</div><h2>${h(staff[i])} · Accountability</h2></div>${pill(bandFor(p),color(p))}</div><div class="cards">${card("Confirmed flags",confirmed(a).length,"Validated incidents")}${card("Flag points",p,"Weighted, not PMS deduction")}${card("Awaiting review",pending,"Not scored")}${card("Open corrective actions",open,"Closure requires evidence")}</div>${meter(p)}<p class="small" style="margin-top:12px">${next!==undefined?`${next-p} point(s) to the next intervention threshold.`:"Highest monthly intervention threshold reached."} ${red?"Critical incident review required regardless of total.":""}</p><div class="note">Correcting an incident does not erase its confirmed points. Prior months remain available. No fixed salary deductions or automatic disciplinary decisions.</div></section>`;
+  }
+  function table(a){
+    return `<section class="panel"><h2>Incident register · ${a.length} record(s)</h2><div class="tablewrap"><table><thead><tr><th>Incident / reference</th><th>Owner</th><th>Date</th><th>Severity</th><th>Points</th><th>Status</th><th>Correction</th><th></th></tr></thead><tbody>${a.length?a.map(x=>`<tr><td><b>${h(x.category)}</b><small>${h(x.id)} · ${h(x.reference)}</small></td><td>${h(staff[x.person])}</td><td>${h(x.date)}</td><td>${pill(x.severity,sevColor(x.severity))}</td><td>${x.status==="Confirmed"?x.points:"—"}</td><td>${pill(x.status,x.status==="Confirmed"?"#126f65":x.status==="Dismissed"?"#637287":"#a16207")}</td><td>${x.status==="Confirmed"?(x.resolved?"Verified closed":x.proof?"Awaiting verification":"Open"):"—"}</td><td><button onclick="ACC.detail('${x.id}')">Open ›</button></td></tr>`).join(""):'<tr><td colspan="8" class="muted">No records for the selected filters.</td></tr>'}</tbody></table></div></section>`;
+  }
+  function team(){
+    let a=rows(),c=confirmed(a),p=points(a),atRisk=staff.filter((_,i)=>points(a.filter(x=>x.person===i))>=state().thresholds[1]).length;
+    return `<div class="cards">${card("Confirmed flags",c.length,"Validated this month")}${card("Weighted points",p,"Across demo staff")}${card("Pending / disputed",a.filter(x=>["Pending","Disputed"].includes(x.status)).length,"Not included in points")}${card("At risk or above",atRisk,"Review, not automatic penalty")}</div><section class="panel"><h2>Team accountability · manager view</h2><div class="tablewrap"><table><thead><tr><th>Employee</th><th>Team</th><th>Confirmed</th><th>Points</th><th>Status</th><th>Required intervention</th><th></th></tr></thead><tbody>${staff.map((n,i)=>{let ar=a.filter(x=>x.person===i),p=points(ar);return `<tr><td><b>${h(n)}</b></td><td>${h(teams[i])}</td><td>${confirmed(ar).length}</td><td>${p}</td><td>${pill(bandFor(p),color(p))}</td><td>${h(actionFor(p))}${confirmed(ar).some(x=>x.severity==="Red")?" · Critical review":""}</td><td><button onclick="ACC.filter('${i}')">View ›</button></td></tr>`}).join("")}</tbody></table></div></section><div class="two"><section class="panel"><h2>Confirmed flags by category</h2>${rules.map(([n])=>[n,c.filter(x=>x.category===n).length]).filter(x=>x[1]).sort((x,y)=>y[1]-x[1]).map(([n,v])=>`<div class="bucketline"><span>${h(n)}</span><b>${v}</b></div><div style="height:7px;background:#e1e7ee;border-radius:5px"><div style="height:7px;width:${100*v/Math.max(1,c.length)}%;background:var(--accent);border-radius:5px"></div></div>`).join("")||'<p class="muted">No confirmed flags.</p>'}</section><section class="panel"><h2>Correction and prevention</h2><p>Verified closure: ${c.filter(x=>x.resolved).length} / ${c.length} confirmed incidents.</p><p>Repeat category & owner combinations: ${new Set(c.filter(x=>c.filter(y=>y.person===x.person&&y.category===x.category).length>1).map(x=>x.person+"|"+x.category)).size}.</p><p class="muted">Investigate workload, dependencies, system errors and manager decisions before attributing responsibility. This demo has no real exposure denominator.</p><button onclick="ACC.tab('history')">Audit trail</button></section></div>`;
+  }
+  function policy(){
+    const s=state();
+    return `<section class="panel"><h2>Draft policy · editable for leadership</h2><div class="two">${Object.entries(s.weights).map(([k,v])=>field(k+" flag weight",`<input type="number" min="1" max="20" id="aw${k}" value="${v}">`)).join("")}${s.thresholds.map((v,i)=>field(bands[i+1]+" starts at",`<input type="number" min="1" max="100" id="at${i}" value="${v}">`)).join("")}</div><button class="primary" onclick="ACC.savePolicy()">Save demo policy</button><p class="note">New weights apply only to new incidents. Thresholds are a draft preview and update the displayed bands. Production should version and approve monthly policies before use.</p></section><section class="panel"><h2>Flag rule catalog</h2><div class="tablewrap"><table><thead><tr><th>Trigger</th><th>Default severity</th><th>Current weight</th><th>Evidence gate</th></tr></thead><tbody>${rules.map(([n,k])=>`<tr><td>${h(n)}</td><td>${pill(k,sevColor(k))}</td><td>${s.weights[k]}</td><td>Agreed requirement, evidence, attributable ownership, exceptions checked</td></tr>`).join("")}</tbody></table></div></section>`;
+  }
+  function simulator(){
+    return `<section class="panel"><h2>Consequence simulator · no payroll connection</h2><p class="muted">Change flag counts to see the proposed intervention and an optional hypothetical variable incentive scenario. Fixed salary stays untouched.</p><div class="two">${Object.keys(state().weights).map(k=>field(k+" count",`<input id="sim${k}" type="number" min="0" max="100" value="${k==="Yellow"?2:k==="Orange"?1:0}" oninput="ACC.calc()">`)).join("")}${field("Hypothetical eligible variable incentive (any currency)",'<input id="simamount" type="number" min="0" value="1000" oninput="ACC.calc()">')}${field("Hypothetical reduction % at risk or above (not approved)",'<input id="simrate" type="number" min="0" max="100" value="0" oninput="ACC.calc()">')}</div><div id="accsimout"></div><p class="note">Illustrative only. No actual pay changes. Any incentive policy requires HR/legal approval, contractual eligibility and due process.</p></section>`;
+  }
+  function calc(){
+    let s=state(),num=(id,max)=>Math.max(0,Math.min(max,Number($(id).value)||0));
+    let p=Object.keys(s.weights).reduce((n,k)=>n+Math.floor(num("sim"+k,100))*s.weights[k],0),a=num("simamount",1e12),r=num("simrate",100),loss=p>=s.thresholds[1]?a*r/100:0;
+    $("accsimout").innerHTML=`<div class="cards">${card("Weighted points",p,bandFor(p))}${card("Next action",h(actionFor(p)),"Human review")}${card("Hypothetical adjustment",loss.toFixed(2),"Illustration only")}${card("Illustrative remaining incentive",(a-loss).toFixed(2),"No payroll effect")}</div>${meter(p)}`;
+  }
+  function history(){
+    return `<section class="panel"><h2>Accountability audit trail</h2><p class="muted">Local demo events only. Seed incidents are illustrative opening balances.</p><div class="tablewrap"><table><thead><tr><th>Time</th><th>Actor</th><th>Incident</th><th>Action</th><th>Details</th></tr></thead><tbody>${state().history.map(x=>`<tr><td>${h(x.time)}</td><td>${h(x.actor)}</td><td>${h(x.id)}</td><td>${h(x.action)}</td><td>${h(x.detail)}</td></tr>`).join("")||'<tr><td colspan="5">No new events yet.</td></tr>'}</tbody></table></div></section>`;
+  }
+  function pageView(){
+    state();
+    if(emp()&&!["summary","register"].includes(tab))tab="summary";
+    if(!isLead()&&tab==="policy")tab="summary";
+    let tabs=[["summary",emp()?"My accountability":"Team overview"],["register","Flag register"],...(!emp()?[["simulator","Consequence simulator"],["history","Audit trail"]]:[]),...(isLead()?[["policy","Rules & settings"]]:[])];
+    let a=rows().filter(x=>(emp()||who==="All"||String(x.person)===who)&&(statusFilter==="All"||x.status===statusFilter));
+    return header("Performance / Accountability","Flags & Accountability","Prevent issues, verify ownership, correct behaviour and track trends.",canManage()?`<button onclick="ACC.scan()">Simulate SLA detection</button><button class="primary" onclick="ACC.raise()">+ Raise a flag</button>`:"")+`<div class="notice"><b>DEMO ONLY · No real employee data.</b> Role previews are not authentication; local browser records are not shared. Use fictional examples only. Flags are never automatic payroll deductions.</div><div class="control" style="margin-bottom:14px;flex-wrap:wrap">${tabs.map(([k,n])=>`<button class="${tab===k?"primary":""}" onclick="ACC.tab('${k}')">${n}</button>`).join("")}<label class="small muted">Incident month <input type="month" value="${h(month)}" onchange="ACC.month(this.value)"></label></div>`+
+    (tab==="summary"?(emp()?personal(Number(role))+table(rows()):team())+`<section class="panel"><h2>Prevention and review workflow</h2><div class="note">24h reminder → 2h reminder → SLA miss → pending flag → employee response → manager review → confirmed or dismissed → correction submitted → verified closure.</div><p class="small muted">Reminders and automatic detection are simulated, not live. Approved leave, changed deadlines, client dependencies and system outages must be reviewed as exceptions. Red incidents trigger immediate review; repeated minor incidents trigger coaching.</p></section>`:
+    tab==="register"?`<div class="control" style="margin-bottom:14px">${!emp()?select("accwho",[["All","All employees"],...staff.map((n,i)=>[i,n])],who):""}${select("accstatus",["All","Pending","Confirmed","Disputed","Dismissed"].map(x=>[x,x]),statusFilter)}<button onclick="ACC.apply()">Apply filters</button>${canManage()?'<button onclick="ACC.export()">Export synthetic register</button>':""}</div>${table(a)}`:
+    tab==="policy"?policy():tab==="simulator"?simulator():history());
+  }
+  function raise(){
+    if(!canManage())return;
+    showModal(`<h2>Raise a potential flag</h2><p class="muted">Evidence and a unique incident reference are required. This creates a pending incident only. Use synthetic data.</p>${field("Employee",select("afperson",staff.map((n,i)=>[i,n]),0))}${field("Rule",select("afrule",rules.map(([n],i)=>[i,n]),0))}${field("Incident date",input("afdate",month+"-07","date"))}${field("Unique task / incident reference",input("afref"))}${field("Evidence and expected SLA",textarea("afevidence"))}<div class="control"><button class="primary" onclick="ACC.create()">Create pending flag</button><button onclick="closeModal()">Cancel</button></div>`);
+  }
+  function add(i,rule,date,ref,evidence,source){
+    let s=state();
+    if(s.flags.some(x=>x.reference.trim().toLowerCase()===ref.trim().toLowerCase()))return null;
+    let [category,severity]=rules[rule];
+    let f={id:"AF-"+String(++s.counter).padStart(3,"0"),person:i,category,severity,points:s.weights[severity],date,reference:ref,evidence,source,status:"Pending",response:"",decision:"",action:"",proof:"",resolved:false,history:[]};
+    s.flags.unshift(f);log(f,"Potential flag raised",source+" · "+ref);return f;
+  }
+  function create(){
+    if(!canManage())return;
+    let i=Number(val("afperson")),r=Number(val("afrule")),d=val("afdate"),ref=val("afref"),e=val("afevidence");
+    if(!staff[i]||!rules[r]||!/^\d{4}-\d{2}-\d{2}$/.test(d)||!ref||!e)return fail("Complete all required fields.");
+    if(!add(i,r,d,ref,e,"Manual demo"))return fail("Duplicate incident reference already exists.");
+    month=d.slice(0,7);who="All";statusFilter="All";tab="register";closeModal();render();notify("Pending flag created; no points applied.");
+  }
+  function scan(){
+    if(!canManage())return;
+    let eligible=S.events.filter(e=>e.metric===0&&e.result==="Miss"&&!e.excluded&&e.due.slice(0,7)===month);
+    let existing=new Set(state().flags.map(f=>f.reference.toLowerCase()));
+    let fresh=eligible.filter(e=>!existing.has(e.id.toLowerCase())).slice(0,5);
+    if(!fresh.length)return fail("No new eligible demo SLA misses for this month.");
+    if(!confirm("Generate up to "+fresh.length+" pending flags from the synthetic delivery ledger? Dependencies still require human review."))return;
+    fresh.forEach(e=>add(e.person,4,e.due,e.id,`Synthetic PMS evidence ${e.id}; due ${e.due}; source ${e.source}; preliminary cause: ${e.cause||"Unverified"}. Validate owner and exceptions before confirmation.`,"PMS SLA simulation"));
+    tab="register";who="All";statusFilter="All";render();notify(fresh.length+" potential flags created.");
+  }
+  function detail(id){
+    let f=get(id);if(!f||(emp()&&f.person!==Number(role)))return;
+    let actions="";
+    if(emp()&&["Pending","Disputed","Confirmed"].includes(f.status)){
+      actions+=field("Your response / supporting evidence",textarea("afresponse",f.response))+`<button onclick="ACC.respond('${id}',false)">Save response</button> ${f.status!=="Disputed"?`<button onclick="ACC.respond('${id}',true)">Dispute flag</button>`:""}`;
+      if(f.status==="Confirmed"&&!f.resolved)actions+=field("Corrective action completion evidence",textarea("afproof",f.proof))+`<button onclick="ACC.proof('${id}')">Submit correction</button>`;
+    }else if(canManage()){
+      if(["Pending","Disputed"].includes(f.status))actions+=field("Validation rationale (ownership, exceptions, employee response or documented opportunity to respond)",textarea("afdecision",f.decision))+field("Corrective action (required for confirmation)",textarea("afaction",f.action))+`<div class="control"><button class="primary" onclick="ACC.decide('${id}',true)">Confirm ${f.points} points</button><button onclick="ACC.decide('${id}',false)">Dismiss</button></div>`;
+      if(f.status==="Confirmed"&&!f.resolved)actions+=field("Verification notes",textarea("afverify"))+`<button onclick="ACC.verify('${id}')">Verify correction & close</button>`;
+    }
+    showModal(`<h2>${h(f.category)} · ${h(f.id)}</h2><p>${h(staff[f.person])} · ${h(f.date)} · ${pill(f.severity,sevColor(f.severity))} ${pill(f.status,"#637287")}</p><p><b>Reference:</b> ${h(f.reference)} · ${h(f.source)}</p><p><b>Evidence:</b> ${h(f.evidence)}</p><p><b>Employee response:</b> ${h(f.response||"Not submitted")}</p><p><b>Review rationale:</b> ${h(f.decision||"Awaiting decision")}</p><p><b>Corrective action:</b> ${h(f.action||"Not assigned")}</p><p><b>Correction evidence:</b> ${h(f.proof||"Not submitted")}</p><p><b>Closure:</b> ${f.resolved?"Verified · "+h(f.verification||"Demo seed"):"Open / not applicable"}</p>${actions}<hr><h3>History</h3>${f.history.map(x=>`<p class="small">${h(x.time)} · ${h(x.actor)} · ${h(x.action)} · ${h(x.detail)}</p>`).join("")||'<p class="small muted">Seed incident or no changes.</p>'}<button onclick="closeModal()">Close</button>`);
+  }
+  function respond(id,dispute){
+    let f=get(id);if(!emp()||!f||f.person!==Number(role)||!["Pending","Disputed","Confirmed"].includes(f.status))return;
+    let r=val("afresponse");if(!r)return fail("Provide your response or evidence.");
+    f.response=r;if(dispute){f.status="Disputed";f.resolved=false}
+    log(f,dispute?"Dispute submitted":"Employee response",r);closeModal();render();notify(dispute?"Dispute submitted; points suspended pending review.":"Response saved.");
+  }
+  function decide(id,confirmFlag){
+    let f=get(id);if(!canManage()||!f||!["Pending","Disputed"].includes(f.status))return;
+    let d=val("afdecision"),a=val("afaction");if(!d||(confirmFlag&&!a))return fail("Enter validation rationale and corrective action where required.");
+    f.decision=d;f.action=confirmFlag?a:"";f.status=confirmFlag?"Confirmed":"Dismissed";f.resolved=false;
+    log(f,confirmFlag?"Confirmed":"Dismissed",d);closeModal();render();notify(confirmFlag?"Confirmed flag points updated.":"Flag dismissed; no points.");
+  }
+  function proof(id){
+    let f=get(id);if(!emp()||!f||f.person!==Number(role)||f.status!=="Confirmed"||f.resolved)return;
+    let p=val("afproof");if(!p)return fail("Provide corrective action evidence.");
+    f.proof=p;log(f,"Correction submitted",p);closeModal();render();notify("Correction submitted for verification.");
+  }
+  function verify(id){
+    let f=get(id);if(!canManage()||!f||f.status!=="Confirmed"||f.resolved)return;
+    let v=val("afverify");if(!v||!f.proof)return fail("Employee correction evidence and verification notes are required.");
+    f.resolved=true;f.verification=v;log(f,"Correction verified",v);closeModal();render();notify("Correction closed; historical points retained.");
+  }
+  function savePolicy(){
+    if(!isLead())return;let s=state(),w=Object.fromEntries(Object.keys(s.weights).map(k=>[k,Number(val("aw"+k))])),t=s.thresholds.map((_,i)=>Number(val("at"+i)));
+    if(Object.values(w).some(x=>!Number.isInteger(x)||x<1||x>20)||t.some((x,i)=>!Number.isInteger(x)||x<1||x>100||(i&&x<=t[i-1])))return fail("Use valid whole-number weights and increasing thresholds.");
+    s.weights=w;s.thresholds=t;log(null,"Draft policy changed",JSON.stringify({weights:w,thresholds:t}));render();notify("Draft policy saved.");
+  }
+  window.ACC={tab:k=>{tab=k;render()},month:v=>{if(v){month=v;render()}},filter:i=>{who=i;statusFilter="All";tab="register";render()},apply:()=>{who=emp()?"All":val("accwho");statusFilter=val("accstatus");render()},raise,create,scan,detail,respond,decide,proof,verify,savePolicy,calc,export:()=>{if(canManage())download("socialvert-accountability-demo.json",{month,flags:rows()})}};
+  navs.splice(navs.findIndex(n=>n[0]==="settings"),0,["accountability","⚑","Flags & Accountability"]);
+  pages.accountability=pageView;
+  const baseRender=render;
+  render=function(){
+    baseRender();
+    if(page==="accountability"&&tab==="simulator"&&$("accsimout"))calc();
+    if(page==="scorecard"||page==="overview"){
+      state();
+      let a=state().flags.filter(f=>f.date.slice(0,7)===month&&(page==="overview"||f.person===person)),p=points(a);
+      let heading=$("app").querySelector(".heading");
+      if(heading)heading.insertAdjacentHTML("afterend",`<div class="notice" style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><span><b>Accountability · ${h(month)}</b> · ${confirmed(a).length} confirmed flags · ${p} points${page==="scorecard"?" · "+h(bandFor(p)):""} · Separate from PMS score</span><button onclick="ACC.tab('summary');go('accountability')">Open flags ›</button></div>`);
+    }
+  };
+})();
 render();</script></body></html>
